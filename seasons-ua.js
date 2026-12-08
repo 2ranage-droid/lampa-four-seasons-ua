@@ -13,7 +13,7 @@
     var BASE_URL = 'https://cdn.jsdelivr.net/gh/2ranage-droid/lampa-four-seasons-ua@main/';
     var RAW_ICON_URL = 'https://raw.githubusercontent.com/2ranage-droid/lampa-four-seasons-ua/main/icon-4ua.png';
 
-    var INLINE_TEST_ICON = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+    var INLINE_FALLBACK_ICON = 'data:image/svg+xml;utf8,' + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">' +
         '<rect x="2" y="2" width="11" height="11" rx="2" fill="#f5b01a"/>' +
         '<rect x="15" y="2" width="11" height="11" rx="2" fill="#f8bbd0"/>' +
@@ -35,11 +35,11 @@
         particleCount: 50,
         // Тривалість одного повного оберту рухомого елемента (секунди)
         spinDurationSec: 36,
-        // Назва пункту в меню налаштувань Lampa
-        menuTitle: '4 сезони UA',
-        // Основна легка іконка з GitHub raw; при помилці завантаження підставиться SVG
+        // Назва пункту в налаштуваннях
+        menuTitle: 'Тема сезони',
+        // Іконка з raw.githubusercontent.com з підстраховкою на вбудований SVG
         menuIconUrl: RAW_ICON_URL,
-        fallbackMenuIconUrl: INLINE_TEST_ICON,
+        fallbackMenuIconUrl: INLINE_FALLBACK_ICON,
         menuIconSizePx: 26,
         seasons: {
             winter: {
@@ -84,8 +84,7 @@
         spinWrap: null,
         spinImg: null,
         settingsRegistered: false,
-        menuObserver: null,
-        menuPollTimer: null
+        paramEl: null
     };
 
     function storageGet(key, fallback) {
@@ -120,9 +119,35 @@
         return stored === true || stored === 'true' || stored === 'on';
     }
 
+    function getModeLabel(mode) {
+        var labels = {
+            auto: 'Авто (за календарем)',
+            spring: 'Весна',
+            summer: 'Літо',
+            autumn: 'Осінь',
+            winter: 'Зима',
+            off: 'Вимкнути тему'
+        };
+        return labels[mode] || labels.auto;
+    }
+
+    function updateParamSubtitle() {
+        try {
+            if (!STATE.paramEl || !window.$) return;
+            var modeText = getModeLabel(getMode());
+            var motionText = isMotionEnabled() ? 'Рух: увімк.' : 'Рух: пауза';
+            var playerText = shouldHideOnPlayer() ? 'У плеєрі: ховати' : 'У плеєрі: не ховати';
+            var descr = STATE.paramEl.find('.settings-param__descr');
+            if (descr && descr.length) {
+                descr.text(modeText + ' • ' + motionText + ' • ' + playerText);
+            }
+        } catch (e) {}
+    }
+
     function setSeasonMode(newMode) {
         CONFIG.mode = newMode;
         storageSet(STORAGE_KEYS.mode, newMode);
+        updateParamSubtitle();
         applySeasonState();
     }
 
@@ -130,6 +155,15 @@
         var boolVal = Boolean(enabled);
         CONFIG.motionEnabled = boolVal;
         storageSet(STORAGE_KEYS.motion, boolVal ? 'on' : 'off');
+        updateParamSubtitle();
+        applySeasonState();
+    }
+
+    function setHideOnPlayer(enabled) {
+        var boolVal = Boolean(enabled);
+        CONFIG.hideOnPlayer = boolVal;
+        storageSet(STORAGE_KEYS.hideOnPlayer, boolVal ? 'true' : 'false');
+        updateParamSubtitle();
         applySeasonState();
     }
 
@@ -159,7 +193,7 @@
         var sz = CONFIG.menuIconSizePx || 26;
         img.style.width = sz + 'px';
         img.style.height = sz + 'px';
-        img.style.marginRight = '10px';
+        img.style.marginRight = '12px';
         img.style.objectFit = 'contain';
         img.style.flexShrink = '0';
         img.style.borderRadius = '6px';
@@ -171,124 +205,154 @@
         return img;
     }
 
-    function getMenuIconHtml() {
-        var src = CONFIG.menuIconUrl || CONFIG.fallbackMenuIconUrl;
-        var sz = CONFIG.menuIconSizePx || 26;
-        return '<img src="' + src + '" alt="" style="width:' + sz + 'px;height:' + sz + 'px;object-fit:contain;border-radius:6px;display:block;" />';
-    }
-
-    function replaceUndefinedInScope(scope) {
-        if (!scope) return false;
-        var replaced = false;
-
-        function walk(node) {
-            if (!node) return;
-            if (node.nodeType === 3) {
-                if (node.nodeValue && node.nodeValue.indexOf('undefined') !== -1) {
-                    var cleaned = node.nodeValue.replace(/undefined/g, '').trim();
-                    if (!cleaned && node.parentNode) {
-                        var badge = createMenuBadgeEl();
-                        node.parentNode.replaceChild(badge, node);
-                        replaced = true;
-                        return;
-                    }
-                    node.nodeValue = cleaned;
-                    if (node.parentNode && !node.parentNode.querySelector('.ukr-seasons-menu-badge')) {
-                        node.parentNode.insertBefore(createMenuBadgeEl(), node);
-                    }
-                    replaced = true;
-                }
-                return;
-            }
-            if (node.nodeType === 1) {
-                if (node.classList && node.classList.contains('ukr-seasons-menu-badge')) return;
-                if ((node.textContent || '').trim() === 'undefined') {
-                    node.innerHTML = '';
-                    node.appendChild(createMenuBadgeEl());
-                    replaced = true;
-                    return;
-                }
-                var children = Array.prototype.slice.call(node.childNodes);
-                for (var i = 0; i < children.length; i++) {
-                    walk(children[i]);
-                }
-            }
-        }
-
-        walk(scope);
-        return replaced;
-    }
-
-    function matchesPluginTitle(txt) {
-        if (!txt) return false;
-        return txt.indexOf(CONFIG.menuTitle) !== -1 || txt.indexOf('Чотири сезони України') !== -1;
-    }
-
-    function fixMenuUndefinedIcon() {
+    function attachBadgeToParam(el) {
         try {
-            if (!document.body) return;
-            var all = document.body.querySelectorAll('div, li, a, span');
-            for (var i = 0; i < all.length; i++) {
-                var el = all[i];
-                var txt = (el.textContent || '').trim();
-                if (matchesPluginTitle(txt) && txt.length < 600) {
-                    var container = el;
-                    for (var up = 0; up < 9; up++) {
-                        if (!container.parentElement || container.parentElement === document.body) break;
-                        var pTxt = (container.parentElement.textContent || '').trim();
-                        if (pTxt.length > 900) break;
-                        container = container.parentElement;
-                    }
-
-                    var didReplace = replaceUndefinedInScope(container);
-
-                    if (!didReplace && !container.querySelector('.ukr-seasons-menu-badge')) {
-                        var badge = createMenuBadgeEl();
-                        if (el.parentNode) {
-                            el.parentNode.insertBefore(badge, el);
-                        }
-                    }
+            if (!el || !window.$) return;
+            var $el = $(el);
+            STATE.paramEl = $el;
+            if (!$el.find('.ukr-seasons-menu-badge').length) {
+                var badge = createMenuBadgeEl();
+                var target = $el.find('.settings-param__name');
+                if (target && target.length) {
+                    target.before(badge);
+                } else {
+                    $el.prepend(badge);
                 }
             }
+            updateParamSubtitle();
         } catch (e) {}
     }
 
-    function watchMenuForUndefined() {
-        fixMenuUndefinedIcon();
+    function openModeSelect() {
+        if (!window.Lampa || !Lampa.Select || typeof Lampa.Select.show !== 'function') return;
+        var current = getMode();
+        var modes = [
+            { value: 'auto', title: 'Авто (за календарем)' },
+            { value: 'spring', title: 'Весна' },
+            { value: 'summer', title: 'Літо' },
+            { value: 'autumn', title: 'Осінь' },
+            { value: 'winter', title: 'Зима' },
+            { value: 'off', title: 'Вимкнути тему' }
+        ];
 
-        if (!STATE.menuObserver && typeof MutationObserver !== 'undefined' && document.body) {
-            try {
-                STATE.menuObserver = new MutationObserver(function () {
-                    fixMenuUndefinedIcon();
-                });
-                STATE.menuObserver.observe(document.body, {
-                    childList: true,
-                    subtree: true,
-                    characterData: true
-                });
-            } catch (e) {}
-        }
-
-        if (!STATE.menuPollTimer) {
-            STATE.menuPollTimer = setInterval(function () {
-                fixMenuUndefinedIcon();
-            }, 600);
-        }
-
-        document.addEventListener('keydown', function () {
-            setTimeout(fixMenuUndefinedIcon, 50);
+        Lampa.Select.show({
+            title: 'Сезон / режим',
+            items: modes.map(function (m) {
+                return {
+                    title: (m.value === current ? '● ' : '') + m.title,
+                    value: m.value
+                };
+            }),
+            onSelect: function (item) {
+                setSeasonMode(item.value);
+                openPluginMenu();
+            },
+            onBack: function () {
+                openPluginMenu();
+            }
         });
-        document.addEventListener('click', function () {
-            setTimeout(fixMenuUndefinedIcon, 50);
-        });
+    }
 
-        if (window.Lampa && Lampa.Listener) {
-            try {
-                Lampa.Listener.follow('activity', function () {
-                    setTimeout(fixMenuUndefinedIcon, 80);
-                });
-            } catch (e) {}
-        }
+    function openMotionSelect() {
+        if (!window.Lampa || !Lampa.Select || typeof Lampa.Select.show !== 'function') return;
+        var enabled = isMotionEnabled();
+        Lampa.Select.show({
+            title: 'Рухомість (обертання і частинки)',
+            items: [
+                { title: (enabled ? '● ' : '') + 'Рухається', value: true },
+                { title: (!enabled ? '● ' : '') + 'Зупинити (пауза)', value: false }
+            ],
+            onSelect: function (item) {
+                setMotionEnabled(item.value);
+                openPluginMenu();
+            },
+            onBack: function () {
+                openPluginMenu();
+            }
+        });
+    }
+
+    function openHidePlayerSelect() {
+        if (!window.Lampa || !Lampa.Select || typeof Lampa.Select.show !== 'function') return;
+        var hidden = shouldHideOnPlayer();
+        Lampa.Select.show({
+            title: 'Ховати під час плеєра',
+            items: [
+                { title: (hidden ? '● ' : '') + 'Так', value: true },
+                { title: (!hidden ? '● ' : '') + 'Ні', value: false }
+            ],
+            onSelect: function (item) {
+                setHideOnPlayer(item.value);
+                openPluginMenu();
+            },
+            onBack: function () {
+                openPluginMenu();
+            }
+        });
+    }
+
+    function openPluginMenu() {
+        if (!window.Lampa || !Lampa.Select || typeof Lampa.Select.show !== 'function') return;
+        Lampa.Select.show({
+            title: CONFIG.menuTitle,
+            items: [
+                {
+                    title: 'Сезон / режим: ' + getModeLabel(getMode()),
+                    action: 'mode'
+                },
+                {
+                    title: 'Рухомість: ' + (isMotionEnabled() ? 'Рухається' : 'Зупинити (пауза)'),
+                    action: 'motion'
+                },
+                {
+                    title: 'Ховати під час плеєра: ' + (shouldHideOnPlayer() ? 'Так' : 'Ні'),
+                    action: 'player'
+                }
+            ],
+            onSelect: function (item) {
+                if (item.action === 'mode') openModeSelect();
+                else if (item.action === 'motion') openMotionSelect();
+                else if (item.action === 'player') openHidePlayerSelect();
+            },
+            onBack: function () {
+                try {
+                    if (Lampa.Controller && typeof Lampa.Controller.toggle === 'function') {
+                        Lampa.Controller.toggle('settings');
+                    }
+                } catch (e) {}
+            }
+        });
+    }
+
+    function registerLampaSettings() {
+        if (STATE.settingsRegistered) return;
+        if (!window.Lampa || !Lampa.SettingsApi || typeof Lampa.SettingsApi.addParam !== 'function') return;
+
+        STATE.settingsRegistered = true;
+
+        try {
+            Lampa.SettingsApi.addParam({
+                component: 'interface',
+                param: {
+                    name: 'ukr_four_seasons_ua_menu',
+                    type: 'static'
+                },
+                field: {
+                    name: CONFIG.menuTitle,
+                    description: 'Налаштування сезонного оформлення'
+                },
+                onRender: function (item) {
+                    setTimeout(function () {
+                        attachBadgeToParam(item);
+                    }, 30);
+                    if (item && typeof item.on === 'function') {
+                        item.on('hover:enter', function () {
+                            openPluginMenu();
+                        });
+                    }
+                }
+            });
+        } catch (e) {}
     }
 
     function injectStyles() {
@@ -767,88 +831,6 @@
         applySeasonState();
     }
 
-    function registerLampaSettings() {
-        if (STATE.settingsRegistered) return;
-        if (!window.Lampa || !Lampa.SettingsApi || typeof Lampa.SettingsApi.addComponent !== 'function') return;
-
-        STATE.settingsRegistered = true;
-
-        try {
-            Lampa.SettingsApi.addComponent({
-                component: 'ukr_four_seasons_ua',
-                name: CONFIG.menuTitle,
-                icon: getMenuIconHtml()
-            });
-
-            Lampa.SettingsApi.addParam({
-                component: 'ukr_four_seasons_ua',
-                param: {
-                    name: STORAGE_KEYS.mode,
-                    type: 'select',
-                    values: {
-                        auto: 'Авто (за календарем)',
-                        spring: 'Весна',
-                        summer: 'Літо',
-                        autumn: 'Осінь',
-                        winter: 'Зима',
-                        off: 'Вимкнути тему'
-                    },
-                    default: getMode()
-                },
-                field: {
-                    name: 'Сезон / режим',
-                    description: 'Автовизначення за місяцем або примусовий вибір сезону'
-                },
-                onChange: function (value) {
-                    setSeasonMode(value);
-                }
-            });
-
-            Lampa.SettingsApi.addParam({
-                component: 'ukr_four_seasons_ua',
-                param: {
-                    name: STORAGE_KEYS.motion,
-                    type: 'select',
-                    values: {
-                        on: 'Рухається',
-                        off: 'Зупинити (пауза)'
-                    },
-                    default: isMotionEnabled() ? 'on' : 'off'
-                },
-                field: {
-                    name: 'Рухомість (обертання і частинки)',
-                    description: 'Ставить на паузу анімацію без приховування фону'
-                },
-                onChange: function (value) {
-                    setMotionEnabled(value === 'on');
-                }
-            });
-
-            Lampa.SettingsApi.addParam({
-                component: 'ukr_four_seasons_ua',
-                param: {
-                    name: STORAGE_KEYS.hideOnPlayer,
-                    type: 'select',
-                    values: {
-                        true: 'Так',
-                        false: 'Ні'
-                    },
-                    default: shouldHideOnPlayer() ? 'true' : 'false'
-                },
-                field: {
-                    name: 'Ховати під час плеєра',
-                    description: 'Приховує фон, частинки та зупиняє рух під час перегляду'
-                },
-                onChange: function (value) {
-                    var boolVal = value === true || value === 'true';
-                    CONFIG.hideOnPlayer = boolVal;
-                    storageSet(STORAGE_KEYS.hideOnPlayer, boolVal ? 'true' : 'false');
-                    applySeasonState();
-                }
-            });
-        } catch (e) {}
-    }
-
     function bindPlayerAndLifecycleEvents() {
         window.addEventListener('resize', resizeCanvas);
 
@@ -885,7 +867,6 @@
         if (!document.body) return;
         injectStyles();
         registerLampaSettings();
-        watchMenuForUndefined();
         bindPlayerAndLifecycleEvents();
         applySeasonState();
     }
