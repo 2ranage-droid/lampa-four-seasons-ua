@@ -13,7 +13,6 @@
     var BASE_URL = 'https://cdn.jsdelivr.net/gh/2ranage-droid/lampa-four-seasons-ua@main/';
     var RAW_ICON_URL = 'https://raw.githubusercontent.com/2ranage-droid/lampa-four-seasons-ua/main/icon-4ua.png';
 
-    // Тестова вбудована іконка (4 квадрати по сезонах), щоб миттєво побачити, чи рендериться DOM-елемент
     var INLINE_TEST_ICON = 'data:image/svg+xml;utf8,' + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">' +
         '<rect x="2" y="2" width="11" height="11" rx="2" fill="#f5b01a"/>' +
@@ -36,10 +35,12 @@
         particleCount: 50,
         // Тривалість одного повного оберту рухомого елемента (секунди)
         spinDurationSec: 36,
-        // Спочатку тестуємо вбудований SVG; коли перевіримо, можна повернути RAW_ICON_URL
-        menuIconUrl: INLINE_TEST_ICON,
-        fallbackMenuIconUrl: RAW_ICON_URL,
-        menuIconSizePx: 28,
+        // Назва пункту в меню налаштувань Lampa
+        menuTitle: '4 сезони UA',
+        // Основна легка іконка з GitHub raw; при помилці завантаження підставиться SVG
+        menuIconUrl: RAW_ICON_URL,
+        fallbackMenuIconUrl: INLINE_TEST_ICON,
+        menuIconSizePx: 26,
         seasons: {
             winter: {
                 bgUrl: BASE_URL + 'bg-winter.webp',
@@ -155,11 +156,13 @@
         img.className = 'ukr-seasons-menu-badge';
         img.src = CONFIG.menuIconUrl || CONFIG.fallbackMenuIconUrl;
         img.alt = '';
-        img.style.width = (CONFIG.menuIconSizePx || 28) + 'px';
-        img.style.height = (CONFIG.menuIconSizePx || 28) + 'px';
+        var sz = CONFIG.menuIconSizePx || 26;
+        img.style.width = sz + 'px';
+        img.style.height = sz + 'px';
         img.style.marginRight = '10px';
         img.style.objectFit = 'contain';
         img.style.flexShrink = '0';
+        img.style.borderRadius = '6px';
         img.onerror = function () {
             if (CONFIG.fallbackMenuIconUrl && img.src !== CONFIG.fallbackMenuIconUrl) {
                 img.src = CONFIG.fallbackMenuIconUrl;
@@ -169,11 +172,9 @@
     }
 
     function getMenuIconHtml() {
-        return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-            '<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/>' +
-            '<path d="M12 3V21M3 12H21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
-            '<circle cx="12" cy="12" r="2.5" fill="currentColor"/>' +
-        '</svg>';
+        var src = CONFIG.menuIconUrl || CONFIG.fallbackMenuIconUrl;
+        var sz = CONFIG.menuIconSizePx || 26;
+        return '<img src="' + src + '" alt="" style="width:' + sz + 'px;height:' + sz + 'px;object-fit:contain;border-radius:6px;display:block;" />';
     }
 
     function replaceUndefinedInScope(scope) {
@@ -218,6 +219,11 @@
         return replaced;
     }
 
+    function matchesPluginTitle(txt) {
+        if (!txt) return false;
+        return txt.indexOf(CONFIG.menuTitle) !== -1 || txt.indexOf('Чотири сезони України') !== -1;
+    }
+
     function fixMenuUndefinedIcon() {
         try {
             if (!document.body) return;
@@ -225,7 +231,7 @@
             for (var i = 0; i < all.length; i++) {
                 var el = all[i];
                 var txt = (el.textContent || '').trim();
-                if (txt.indexOf('Чотири сезони України') !== -1 && txt.length < 600) {
+                if (matchesPluginTitle(txt) && txt.length < 600) {
                     var container = el;
                     for (var up = 0; up < 9; up++) {
                         if (!container.parentElement || container.parentElement === document.body) break;
@@ -770,7 +776,7 @@
         try {
             Lampa.SettingsApi.addComponent({
                 component: 'ukr_four_seasons_ua',
-                name: 'Чотири сезони України — лампова тема',
+                name: CONFIG.menuTitle,
                 icon: getMenuIconHtml()
             });
 
