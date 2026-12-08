@@ -25,7 +25,7 @@
         particleCount: 50,
         // Тривалість одного повного оберту рухомого елемента (секунди)
         spinDurationSec: 36,
-        // Іконка пункту меню (зберігаємо для сумісності/резерву, в меню використовуємо SVG як у UAFresh)
+        // Іконка пункту меню
         menuIconUrl: BASE_URL + 'icon-4ua.png',
         menuIconSizePx: 28,
         seasons: {
@@ -138,6 +138,19 @@
         return detectSeasonByDate(new Date());
     }
 
+    function createMenuBadgeEl() {
+        var img = document.createElement('img');
+        img.className = 'ukr-seasons-menu-badge';
+        img.src = CONFIG.menuIconUrl;
+        img.alt = '';
+        img.style.width = (CONFIG.menuIconSizePx || 24) + 'px';
+        img.style.height = (CONFIG.menuIconSizePx || 24) + 'px';
+        img.style.marginRight = '10px';
+        img.style.objectFit = 'contain';
+        img.style.flexShrink = '0';
+        return img;
+    }
+
     function getMenuIconHtml() {
         return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
             '<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/>' +
@@ -146,89 +159,46 @@
         '</svg>';
     }
 
-    function createMenuBadgeEl() {
-        var sz = CONFIG.menuIconSizePx || 24;
-        var svgNS = 'http://www.w3.org/2000/svg';
-
-        var wrap = document.createElement('span');
-        wrap.className = 'ukr-seasons-menu-badge';
-        wrap.style.display = 'inline-flex';
-        wrap.style.alignItems = 'center';
-        wrap.style.justifyContent = 'center';
-        wrap.style.width = sz + 'px';
-        wrap.style.height = sz + 'px';
-        wrap.style.marginRight = '10px';
-        wrap.style.flexShrink = '0';
-        wrap.style.verticalAlign = 'middle';
-
-        var svg = document.createElementNS(svgNS, 'svg');
-        svg.setAttribute('width', String(sz));
-        svg.setAttribute('height', String(sz));
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('fill', 'none');
-        svg.style.width = '100%';
-        svg.style.height = '100%';
-        svg.style.display = 'block';
-
-        var circle = document.createElementNS(svgNS, 'circle');
-        circle.setAttribute('cx', '12');
-        circle.setAttribute('cy', '12');
-        circle.setAttribute('r', '9');
-        circle.setAttribute('stroke', 'currentColor');
-        circle.setAttribute('stroke-width', '2');
-
-        var cross = document.createElementNS(svgNS, 'path');
-        cross.setAttribute('d', 'M12 3V21M3 12H21');
-        cross.setAttribute('stroke', 'currentColor');
-        cross.setAttribute('stroke-width', '1.6');
-        cross.setAttribute('stroke-linecap', 'round');
-
-        var dot = document.createElementNS(svgNS, 'circle');
-        dot.setAttribute('cx', '12');
-        dot.setAttribute('cy', '12');
-        dot.setAttribute('r', '2.5');
-        dot.setAttribute('fill', 'currentColor');
-
-        svg.appendChild(circle);
-        svg.appendChild(cross);
-        svg.appendChild(dot);
-        wrap.appendChild(svg);
-
-        return wrap;
-    }
-
-    function cleanUndefinedNodes(root) {
-        if (!root) return null;
-        var targetNode = null;
+    function replaceUndefinedInScope(scope) {
+        if (!scope) return false;
+        var replaced = false;
 
         function walk(node) {
             if (!node) return;
             if (node.nodeType === 3) {
                 if (node.nodeValue && node.nodeValue.indexOf('undefined') !== -1) {
-                    node.nodeValue = node.nodeValue.replace(/undefined/g, '').trim();
-                    if (!targetNode && node.parentNode) {
-                        targetNode = node.parentNode;
+                    var cleaned = node.nodeValue.replace(/undefined/g, '').trim();
+                    if (!cleaned && node.parentNode) {
+                        var badge = createMenuBadgeEl();
+                        node.parentNode.replaceChild(badge, node);
+                        replaced = true;
+                        return;
                     }
+                    node.nodeValue = cleaned;
+                    if (node.parentNode && !node.parentNode.querySelector('.ukr-seasons-menu-badge')) {
+                        node.parentNode.insertBefore(createMenuBadgeEl(), node);
+                    }
+                    replaced = true;
                 }
                 return;
             }
             if (node.nodeType === 1) {
-                var txt = (node.textContent || '').trim();
-                if (txt === 'undefined') {
-                    node.textContent = '';
-                    if (!targetNode) {
-                        targetNode = node;
-                    }
+                if (node.classList && node.classList.contains('ukr-seasons-menu-badge')) return;
+                if ((node.textContent || '').trim() === 'undefined') {
+                    node.innerHTML = '';
+                    node.appendChild(createMenuBadgeEl());
+                    replaced = true;
                     return;
                 }
-                for (var i = 0; i < node.childNodes.length; i++) {
-                    walk(node.childNodes[i]);
+                var children = Array.prototype.slice.call(node.childNodes);
+                for (var i = 0; i < children.length; i++) {
+                    walk(children[i]);
                 }
             }
         }
 
-        walk(root);
-        return targetNode;
+        walk(scope);
+        return replaced;
     }
 
     function fixMenuUndefinedIcon() {
@@ -238,20 +208,20 @@
             for (var i = 0; i < all.length; i++) {
                 var el = all[i];
                 var txt = (el.textContent || '').trim();
-                if (txt.indexOf('Чотири сезони України') !== -1 && txt.length < 150) {
-                    var row = el;
-                    while (row.parentElement && row.parentElement !== document.body && (row.parentElement.textContent || '').trim().length < 220) {
-                        row = row.parentElement;
+                if (txt.indexOf('Чотири сезони України') !== -1 && txt.length < 180) {
+                    var container = el;
+                    for (var up = 0; up < 4; up++) {
+                        if (!container.parentElement || container.parentElement === document.body) break;
+                        var pTxt = (container.parentElement.textContent || '').trim();
+                        if (pTxt.length > 260) break;
+                        container = container.parentElement;
                     }
 
-                    var undefinedHost = cleanUndefinedNodes(row);
+                    var didReplace = replaceUndefinedInScope(container);
 
-                    if (!row.querySelector('.ukr-seasons-menu-badge')) {
+                    if (!didReplace && !container.querySelector('.ukr-seasons-menu-badge')) {
                         var badge = createMenuBadgeEl();
-                        if (undefinedHost && undefinedHost !== row && undefinedHost.parentNode) {
-                            undefinedHost.innerHTML = '';
-                            undefinedHost.appendChild(badge);
-                        } else if (el.parentNode) {
+                        if (el.parentNode) {
                             el.parentNode.insertBefore(badge, el);
                         }
                     }
@@ -277,22 +247,16 @@
         }
 
         if (!STATE.menuPollTimer) {
-            var ticks = 0;
             STATE.menuPollTimer = setInterval(function () {
                 fixMenuUndefinedIcon();
-                ticks++;
-                if (ticks >= 30) {
-                    clearInterval(STATE.menuPollTimer);
-                    STATE.menuPollTimer = null;
-                }
-            }, 400);
+            }, 800);
         }
 
         document.addEventListener('keydown', function () {
-            setTimeout(fixMenuUndefinedIcon, 60);
+            setTimeout(fixMenuUndefinedIcon, 50);
         });
         document.addEventListener('click', function () {
-            setTimeout(fixMenuUndefinedIcon, 60);
+            setTimeout(fixMenuUndefinedIcon, 50);
         });
 
         if (window.Lampa && Lampa.Listener) {
