@@ -23,21 +23,13 @@
     );
 
     var CONFIG = {
-        // 'auto' | 'winter' | 'spring' | 'summer' | 'autumn' | 'off'
         mode: 'auto',
-        // true = рухомі елементи й частинки працюють, false = зупинені
         motionEnabled: true,
-        // Ховати фон, частинки та обертовий елемент під час роботи плеєра
         hideOnPlayer: true,
-        // Загальна прозорість фону (може перевизначатися в конкретному сезоні)
         bgOpacity: 0.38,
-        // Кількість частинок на екрані
         particleCount: 50,
-        // Тривалість одного повного оберту рухомого елемента (секунди)
         spinDurationSec: 36,
-        // Назва пункту в меню налаштувань Lampa
-        menuTitle: '4 сезони UA',
-        // Основна легка іконка з GitHub raw; при помилці завантаження підставиться SVG
+        menuTitle: 'Тема сезони',
         menuIconUrl: RAW_ICON_URL,
         fallbackMenuIconUrl: INLINE_TEST_ICON,
         menuIconSizePx: 26,
@@ -177,7 +169,7 @@
         return '<img src="' + src + '" alt="" style="width:' + sz + 'px;height:' + sz + 'px;object-fit:contain;border-radius:6px;display:block;" />';
     }
 
-    function replaceUndefinedInScope(scope) {
+    function replaceUndefinedInScope(scope, badgeTarget) {
         if (!scope) return false;
         var replaced = false;
 
@@ -193,8 +185,8 @@
                         return;
                     }
                     node.nodeValue = cleaned;
-                    if (node.parentNode && !node.parentNode.querySelector('.ukr-seasons-menu-badge')) {
-                        node.parentNode.insertBefore(createMenuBadgeEl(), node);
+                    if (badgeTarget && badgeTarget.parentNode && !scope.querySelector('.ukr-seasons-menu-badge')) {
+                        badgeTarget.parentNode.insertBefore(createMenuBadgeEl(), badgeTarget);
                     }
                     replaced = true;
                 }
@@ -221,7 +213,19 @@
 
     function matchesPluginTitle(txt) {
         if (!txt) return false;
-        return txt.indexOf(CONFIG.menuTitle) !== -1 || txt.indexOf('Чотири сезони України') !== -1;
+        return txt.indexOf(CONFIG.menuTitle) !== -1 ||
+            txt.indexOf('4 сезони UA') !== -1 ||
+            txt.indexOf('Чотири сезони України') !== -1;
+    }
+
+    function deduplicateBadgesInScope(scope) {
+        if (!scope || !scope.querySelectorAll) return;
+        var badges = scope.querySelectorAll('.ukr-seasons-menu-badge');
+        for (var i = 1; i < badges.length; i++) {
+            if (badges[i].parentNode) {
+                badges[i].parentNode.removeChild(badges[i]);
+            }
+        }
     }
 
     function fixMenuUndefinedIcon() {
@@ -231,23 +235,25 @@
             for (var i = 0; i < all.length; i++) {
                 var el = all[i];
                 var txt = (el.textContent || '').trim();
-                if (matchesPluginTitle(txt) && txt.length < 600) {
+                if (matchesPluginTitle(txt) && txt.length < 120) {
                     var container = el;
-                    for (var up = 0; up < 9; up++) {
+                    for (var up = 0; up < 5; up++) {
                         if (!container.parentElement || container.parentElement === document.body) break;
                         var pTxt = (container.parentElement.textContent || '').trim();
-                        if (pTxt.length > 900) break;
+                        if (pTxt.length > 260) break;
                         container = container.parentElement;
                     }
 
-                    var didReplace = replaceUndefinedInScope(container);
+                    var didReplace = replaceUndefinedInScope(container, el);
 
                     if (!didReplace && !container.querySelector('.ukr-seasons-menu-badge')) {
-                        var badge = createMenuBadgeEl();
                         if (el.parentNode) {
-                            el.parentNode.insertBefore(badge, el);
+                            el.parentNode.insertBefore(createMenuBadgeEl(), el);
                         }
                     }
+
+                    deduplicateBadgesInScope(container);
+                    break;
                 }
             }
         } catch (e) {}
