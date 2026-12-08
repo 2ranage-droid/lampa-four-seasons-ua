@@ -25,7 +25,7 @@
         particleCount: 50,
         // Тривалість одного повного оберту рухомого елемента (секунди)
         spinDurationSec: 36,
-        // Іконка пункту меню замість undefined
+        // Іконка пункту меню (зберігаємо для сумісності/резерву, в меню використовуємо SVG як у UAFresh)
         menuIconUrl: BASE_URL + 'icon-4ua.png',
         menuIconSizePx: 28,
         seasons: {
@@ -71,7 +71,8 @@
         spinWrap: null,
         spinImg: null,
         settingsRegistered: false,
-        menuObserver: null
+        menuObserver: null,
+        menuPollTimer: null
     };
 
     function storageGet(key, fallback) {
@@ -137,69 +138,97 @@
         return detectSeasonByDate(new Date());
     }
 
-    function createMenuBadgeImg() {
-        var img = document.createElement('img');
-        var sz = CONFIG.menuIconSizePx || 28;
-        img.className = 'ukr-seasons-menu-badge';
-        img.src = CONFIG.menuIconUrl;
-        img.alt = '';
-        img.width = sz;
-        img.height = sz;
-        img.style.width = sz + 'px';
-        img.style.height = sz + 'px';
-        img.style.objectFit = 'contain';
-        img.style.borderRadius = '6px';
-        img.style.marginRight = '10px';
-        img.style.flexShrink = '0';
-        img.style.verticalAlign = 'middle';
-        img.style.display = 'inline-block';
-        return img;
+    function getMenuIconHtml() {
+        return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+            '<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/>' +
+            '<path d="M12 3V21M3 12H21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
+            '<circle cx="12" cy="12" r="2.5" fill="currentColor"/>' +
+        '</svg>';
     }
 
-    function replaceUndefinedWithIcon(rowEl) {
-        if (!rowEl || !CONFIG.menuIconUrl) return;
-        if (rowEl.querySelector('.ukr-seasons-menu-badge')) return;
+    function createMenuBadgeEl() {
+        var sz = CONFIG.menuIconSizePx || 24;
+        var svgNS = 'http://www.w3.org/2000/svg';
 
-        var iconTarget = null;
+        var wrap = document.createElement('span');
+        wrap.className = 'ukr-seasons-menu-badge';
+        wrap.style.display = 'inline-flex';
+        wrap.style.alignItems = 'center';
+        wrap.style.justifyContent = 'center';
+        wrap.style.width = sz + 'px';
+        wrap.style.height = sz + 'px';
+        wrap.style.marginRight = '10px';
+        wrap.style.flexShrink = '0';
+        wrap.style.verticalAlign = 'middle';
 
-        function scrubAndFindTarget(node) {
+        var svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('width', String(sz));
+        svg.setAttribute('height', String(sz));
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.style.width = '100%';
+        svg.style.height = '100%';
+        svg.style.display = 'block';
+
+        var circle = document.createElementNS(svgNS, 'circle');
+        circle.setAttribute('cx', '12');
+        circle.setAttribute('cy', '12');
+        circle.setAttribute('r', '9');
+        circle.setAttribute('stroke', 'currentColor');
+        circle.setAttribute('stroke-width', '2');
+
+        var cross = document.createElementNS(svgNS, 'path');
+        cross.setAttribute('d', 'M12 3V21M3 12H21');
+        cross.setAttribute('stroke', 'currentColor');
+        cross.setAttribute('stroke-width', '1.6');
+        cross.setAttribute('stroke-linecap', 'round');
+
+        var dot = document.createElementNS(svgNS, 'circle');
+        dot.setAttribute('cx', '12');
+        dot.setAttribute('cy', '12');
+        dot.setAttribute('r', '2.5');
+        dot.setAttribute('fill', 'currentColor');
+
+        svg.appendChild(circle);
+        svg.appendChild(cross);
+        svg.appendChild(dot);
+        wrap.appendChild(svg);
+
+        return wrap;
+    }
+
+    function cleanUndefinedNodes(root) {
+        if (!root) return null;
+        var targetNode = null;
+
+        function walk(node) {
             if (!node) return;
-
             if (node.nodeType === 3) {
                 if (node.nodeValue && node.nodeValue.indexOf('undefined') !== -1) {
-                    var parent = node.parentNode;
                     node.nodeValue = node.nodeValue.replace(/undefined/g, '').trim();
-                    if (!iconTarget && parent && parent !== rowEl) {
-                        iconTarget = parent;
+                    if (!targetNode && node.parentNode) {
+                        targetNode = node.parentNode;
                     }
                 }
                 return;
             }
-
             if (node.nodeType === 1) {
-                var raw = (node.textContent || '').trim();
-                if (raw === 'undefined') {
+                var txt = (node.textContent || '').trim();
+                if (txt === 'undefined') {
                     node.textContent = '';
-                    if (!iconTarget) {
-                        iconTarget = node;
+                    if (!targetNode) {
+                        targetNode = node;
                     }
                     return;
                 }
                 for (var i = 0; i < node.childNodes.length; i++) {
-                    scrubAndFindTarget(node.childNodes[i]);
+                    walk(node.childNodes[i]);
                 }
             }
         }
 
-        scrubAndFindTarget(rowEl);
-
-        var badge = createMenuBadgeImg();
-        if (iconTarget) {
-            iconTarget.innerHTML = '';
-            iconTarget.appendChild(badge);
-        } else {
-            rowEl.insertBefore(badge, rowEl.firstChild);
-        }
+        walk(root);
+        return targetNode;
     }
 
     function fixMenuUndefinedIcon() {
@@ -209,11 +238,23 @@
             for (var i = 0; i < all.length; i++) {
                 var el = all[i];
                 var txt = (el.textContent || '').trim();
-                if (txt.indexOf('Чотири сезони України') !== -1 && txt.length < 140) {
-                    var row = (el.parentElement && el.parentElement.textContent && el.parentElement.textContent.length < 180)
-                        ? el.parentElement
-                        : el;
-                    replaceUndefinedWithIcon(row);
+                if (txt.indexOf('Чотири сезони України') !== -1 && txt.length < 150) {
+                    var row = el;
+                    while (row.parentElement && row.parentElement !== document.body && (row.parentElement.textContent || '').trim().length < 220) {
+                        row = row.parentElement;
+                    }
+
+                    var undefinedHost = cleanUndefinedNodes(row);
+
+                    if (!row.querySelector('.ukr-seasons-menu-badge')) {
+                        var badge = createMenuBadgeEl();
+                        if (undefinedHost && undefinedHost !== row && undefinedHost.parentNode) {
+                            undefinedHost.innerHTML = '';
+                            undefinedHost.appendChild(badge);
+                        } else if (el.parentNode) {
+                            el.parentNode.insertBefore(badge, el);
+                        }
+                    }
                 }
             }
         } catch (e) {}
@@ -221,17 +262,46 @@
 
     function watchMenuForUndefined() {
         fixMenuUndefinedIcon();
-        if (STATE.menuObserver || typeof MutationObserver === 'undefined' || !document.body) return;
 
-        try {
-            STATE.menuObserver = new MutationObserver(function () {
+        if (!STATE.menuObserver && typeof MutationObserver !== 'undefined' && document.body) {
+            try {
+                STATE.menuObserver = new MutationObserver(function () {
+                    fixMenuUndefinedIcon();
+                });
+                STATE.menuObserver.observe(document.body, {
+                    childList: true,
+                    subtree: true,
+                    characterData: true
+                });
+            } catch (e) {}
+        }
+
+        if (!STATE.menuPollTimer) {
+            var ticks = 0;
+            STATE.menuPollTimer = setInterval(function () {
                 fixMenuUndefinedIcon();
-            });
-            STATE.menuObserver.observe(document.body, {
-                childList: true,
-                subtree: true
-            });
-        } catch (e) {}
+                ticks++;
+                if (ticks >= 30) {
+                    clearInterval(STATE.menuPollTimer);
+                    STATE.menuPollTimer = null;
+                }
+            }, 400);
+        }
+
+        document.addEventListener('keydown', function () {
+            setTimeout(fixMenuUndefinedIcon, 60);
+        });
+        document.addEventListener('click', function () {
+            setTimeout(fixMenuUndefinedIcon, 60);
+        });
+
+        if (window.Lampa && Lampa.Listener) {
+            try {
+                Lampa.Listener.follow('activity', function () {
+                    setTimeout(fixMenuUndefinedIcon, 80);
+                });
+            } catch (e) {}
+        }
     }
 
     function injectStyles() {
@@ -719,7 +789,8 @@
         try {
             Lampa.SettingsApi.addComponent({
                 component: 'ukr_four_seasons_ua',
-                name: 'Чотири сезони України — лампова тема'
+                name: 'Чотири сезони України — лампова тема',
+                icon: getMenuIconHtml()
             });
 
             Lampa.SettingsApi.addParam({
