@@ -11,6 +11,7 @@
     };
 
     var BASE_URL = 'https://cdn.jsdelivr.net/gh/2ranage-droid/lampa-four-seasons-ua@main/';
+    var RAW_ICON_URL = 'https://raw.githubusercontent.com/2ranage-droid/lampa-four-seasons-ua/main/icon-4ua.png';
 
     var CONFIG = {
         // 'auto' | 'winter' | 'spring' | 'summer' | 'autumn' | 'off'
@@ -25,8 +26,8 @@
         particleCount: 50,
         // Тривалість одного повного оберту рухомого елемента (секунди)
         spinDurationSec: 36,
-        // Іконка пункту меню
-        menuIconUrl: BASE_URL + 'icon-4ua.png',
+        // Іконка пункту меню (прямий raw для швидкого оновлення без кешу jsDelivr)
+        menuIconUrl: RAW_ICON_URL,
         menuIconSizePx: 28,
         seasons: {
             winter: {
@@ -143,8 +144,8 @@
         img.className = 'ukr-seasons-menu-badge';
         img.src = CONFIG.menuIconUrl;
         img.alt = '';
-        img.style.width = (CONFIG.menuIconSizePx || 24) + 'px';
-        img.style.height = (CONFIG.menuIconSizePx || 24) + 'px';
+        img.style.width = (CONFIG.menuIconSizePx || 28) + 'px';
+        img.style.height = (CONFIG.menuIconSizePx || 28) + 'px';
         img.style.marginRight = '10px';
         img.style.objectFit = 'contain';
         img.style.flexShrink = '0';
@@ -208,12 +209,12 @@
             for (var i = 0; i < all.length; i++) {
                 var el = all[i];
                 var txt = (el.textContent || '').trim();
-                if (txt.indexOf('Чотири сезони України') !== -1 && txt.length < 180) {
+                if (txt.indexOf('Чотири сезони України') !== -1 && txt.length < 220) {
                     var container = el;
-                    for (var up = 0; up < 4; up++) {
+                    for (var up = 0; up < 7; up++) {
                         if (!container.parentElement || container.parentElement === document.body) break;
                         var pTxt = (container.parentElement.textContent || '').trim();
-                        if (pTxt.length > 260) break;
+                        if (pTxt.length > 420) break;
                         container = container.parentElement;
                     }
 
