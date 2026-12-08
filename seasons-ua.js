@@ -11,28 +11,23 @@
     };
 
     var BASE_URL = 'https://cdn.jsdelivr.net/gh/2ranage-droid/lampa-four-seasons-ua@main/';
-    var RAW_ICON_URL = 'https://raw.githubusercontent.com/2ranage-droid/lampa-four-seasons-ua/main/icon-4ua.png';
-
-    var INLINE_TEST_ICON = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">' +
-        '<rect x="2" y="2" width="11" height="11" rx="2" fill="#f5b01a"/>' +
-        '<rect x="15" y="2" width="11" height="11" rx="2" fill="#f8bbd0"/>' +
-        '<rect x="2" y="15" width="11" height="11" rx="2" fill="#d62444"/>' +
-        '<rect x="15" y="15" width="11" height="11" rx="2" fill="#64b5f6"/>' +
-        '</svg>'
-    );
 
     var CONFIG = {
+        // 'auto' | 'winter' | 'spring' | 'summer' | 'autumn' | 'off'
         mode: 'auto',
+        // true = рухомі елементи й частинки працюють, false = зупинені
         motionEnabled: true,
+        // Ховати фон, частинки та обертовий елемент під час роботи плеєра
         hideOnPlayer: true,
+        // Загальна прозорість фону (може перевизначатися в конкретному сезоні)
         bgOpacity: 0.38,
+        // Кількість частинок на екрані
         particleCount: 50,
+        // Тривалість одного повного оберту рухомого елемента (секунди)
         spinDurationSec: 36,
-        menuTitle: 'Тема сезони',
-        menuIconUrl: RAW_ICON_URL,
-        fallbackMenuIconUrl: INLINE_TEST_ICON,
-        menuIconSizePx: 26,
+        // Іконка пункту меню замість undefined
+        menuIconUrl: BASE_URL + 'icon-4ua.png',
+        menuIconSizePx: 28,
         seasons: {
             winter: {
                 bgUrl: BASE_URL + 'bg-winter.webp',
@@ -76,8 +71,7 @@
         spinWrap: null,
         spinImg: null,
         settingsRegistered: false,
-        menuObserver: null,
-        menuPollTimer: null
+        menuObserver: null
     };
 
     function storageGet(key, fallback) {
@@ -143,117 +137,80 @@
         return detectSeasonByDate(new Date());
     }
 
-    function createMenuBadgeEl() {
+    function createMenuBadgeImg() {
         var img = document.createElement('img');
+        var sz = CONFIG.menuIconSizePx || 28;
         img.className = 'ukr-seasons-menu-badge';
-        img.src = CONFIG.menuIconUrl || CONFIG.fallbackMenuIconUrl;
+        img.src = CONFIG.menuIconUrl;
         img.alt = '';
-        var sz = CONFIG.menuIconSizePx || 26;
+        img.width = sz;
+        img.height = sz;
         img.style.width = sz + 'px';
         img.style.height = sz + 'px';
-        img.style.marginRight = '10px';
         img.style.objectFit = 'contain';
-        img.style.flexShrink = '0';
         img.style.borderRadius = '6px';
-        img.onerror = function () {
-            if (CONFIG.fallbackMenuIconUrl && img.src !== CONFIG.fallbackMenuIconUrl) {
-                img.src = CONFIG.fallbackMenuIconUrl;
-            }
-        };
+        img.style.marginRight = '10px';
+        img.style.flexShrink = '0';
+        img.style.verticalAlign = 'middle';
+        img.style.display = 'inline-block';
         return img;
     }
 
-    function getMenuIconHtml() {
-        var src = CONFIG.menuIconUrl || CONFIG.fallbackMenuIconUrl;
-        var sz = CONFIG.menuIconSizePx || 26;
-        return '<img src="' + src + '" alt="" style="width:' + sz + 'px;height:' + sz + 'px;object-fit:contain;border-radius:6px;display:block;" />';
-    }
+    function replaceUndefinedWithIcon(menuItem) {
+        if (!menuItem || menuItem.getAttribute('data-ukr-icon-applied') === '1') return;
 
-    function replaceUndefinedInScope(scope, badgeTarget) {
-        if (!scope) return false;
         var replaced = false;
 
         function walk(node) {
             if (!node) return;
+
             if (node.nodeType === 3) {
                 if (node.nodeValue && node.nodeValue.indexOf('undefined') !== -1) {
-                    var cleaned = node.nodeValue.replace(/undefined/g, '').trim();
-                    if (!cleaned && node.parentNode) {
-                        var badge = createMenuBadgeEl();
-                        node.parentNode.replaceChild(badge, node);
+                    node.nodeValue = node.nodeValue.replace(/undefined/g, '').trim();
+                    if (!replaced && CONFIG.menuIconUrl && node.parentNode) {
+                        node.parentNode.insertBefore(createMenuBadgeImg(), node);
                         replaced = true;
-                        return;
                     }
-                    node.nodeValue = cleaned;
-                    if (badgeTarget && badgeTarget.parentNode && !scope.querySelector('.ukr-seasons-menu-badge')) {
-                        badgeTarget.parentNode.insertBefore(createMenuBadgeEl(), badgeTarget);
-                    }
-                    replaced = true;
                 }
                 return;
             }
+
             if (node.nodeType === 1) {
-                if (node.classList && node.classList.contains('ukr-seasons-menu-badge')) return;
-                if ((node.textContent || '').trim() === 'undefined') {
+                var rawText = (node.textContent || '').trim();
+                if (rawText === 'undefined') {
                     node.innerHTML = '';
-                    node.appendChild(createMenuBadgeEl());
-                    replaced = true;
+                    if (!replaced && CONFIG.menuIconUrl) {
+                        node.appendChild(createMenuBadgeImg());
+                        replaced = true;
+                    }
                     return;
                 }
-                var children = Array.prototype.slice.call(node.childNodes);
-                for (var i = 0; i < children.length; i++) {
-                    walk(children[i]);
+                for (var i = 0; i < node.childNodes.length; i++) {
+                    walk(node.childNodes[i]);
                 }
             }
         }
 
-        walk(scope);
-        return replaced;
-    }
+        walk(menuItem);
 
-    function matchesPluginTitle(txt) {
-        if (!txt) return false;
-        return txt.indexOf(CONFIG.menuTitle) !== -1 ||
-            txt.indexOf('4 сезони UA') !== -1 ||
-            txt.indexOf('Чотири сезони України') !== -1;
-    }
+        if (!replaced && CONFIG.menuIconUrl && !menuItem.querySelector('.ukr-seasons-menu-badge')) {
+            menuItem.insertBefore(createMenuBadgeImg(), menuItem.firstChild);
+            replaced = true;
+        }
 
-    function deduplicateBadgesInScope(scope) {
-        if (!scope || !scope.querySelectorAll) return;
-        var badges = scope.querySelectorAll('.ukr-seasons-menu-badge');
-        for (var i = 1; i < badges.length; i++) {
-            if (badges[i].parentNode) {
-                badges[i].parentNode.removeChild(badges[i]);
-            }
+        if (replaced) {
+            menuItem.setAttribute('data-ukr-icon-applied', '1');
         }
     }
 
     function fixMenuUndefinedIcon() {
         try {
-            if (!document.body) return;
-            var all = document.body.querySelectorAll('div, li, a, span');
-            for (var i = 0; i < all.length; i++) {
-                var el = all[i];
-                var txt = (el.textContent || '').trim();
-                if (matchesPluginTitle(txt) && txt.length < 120) {
-                    var container = el;
-                    for (var up = 0; up < 5; up++) {
-                        if (!container.parentElement || container.parentElement === document.body) break;
-                        var pTxt = (container.parentElement.textContent || '').trim();
-                        if (pTxt.length > 260) break;
-                        container = container.parentElement;
-                    }
-
-                    var didReplace = replaceUndefinedInScope(container, el);
-
-                    if (!didReplace && !container.querySelector('.ukr-seasons-menu-badge')) {
-                        if (el.parentNode) {
-                            el.parentNode.insertBefore(createMenuBadgeEl(), el);
-                        }
-                    }
-
-                    deduplicateBadgesInScope(container);
-                    break;
+            var candidates = document.querySelectorAll('.menu__item, .navigation-bar__item, [class*="menu"] li, [class*="menu"] a, [class*="menu"] div');
+            for (var i = 0; i < candidates.length; i++) {
+                var el = candidates[i];
+                var txt = (el.textContent || '').replace(/undefined/g, '').trim();
+                if (txt.indexOf('Чотири сезони України') !== -1) {
+                    replaceUndefinedWithIcon(el);
                 }
             }
         } catch (e) {}
@@ -261,40 +218,17 @@
 
     function watchMenuForUndefined() {
         fixMenuUndefinedIcon();
+        if (STATE.menuObserver || typeof MutationObserver === 'undefined' || !document.body) return;
 
-        if (!STATE.menuObserver && typeof MutationObserver !== 'undefined' && document.body) {
-            try {
-                STATE.menuObserver = new MutationObserver(function () {
-                    fixMenuUndefinedIcon();
-                });
-                STATE.menuObserver.observe(document.body, {
-                    childList: true,
-                    subtree: true,
-                    characterData: true
-                });
-            } catch (e) {}
-        }
-
-        if (!STATE.menuPollTimer) {
-            STATE.menuPollTimer = setInterval(function () {
+        try {
+            STATE.menuObserver = new MutationObserver(function () {
                 fixMenuUndefinedIcon();
-            }, 600);
-        }
-
-        document.addEventListener('keydown', function () {
-            setTimeout(fixMenuUndefinedIcon, 50);
-        });
-        document.addEventListener('click', function () {
-            setTimeout(fixMenuUndefinedIcon, 50);
-        });
-
-        if (window.Lampa && Lampa.Listener) {
-            try {
-                Lampa.Listener.follow('activity', function () {
-                    setTimeout(fixMenuUndefinedIcon, 80);
-                });
-            } catch (e) {}
-        }
+            });
+            STATE.menuObserver.observe(document.body, {
+                childList: true,
+                subtree: true
+            });
+        } catch (e) {}
     }
 
     function injectStyles() {
@@ -782,8 +716,7 @@
         try {
             Lampa.SettingsApi.addComponent({
                 component: 'ukr_four_seasons_ua',
-                name: CONFIG.menuTitle,
-                icon: getMenuIconHtml()
+                name: 'Чотири сезони України — лампова тема'
             });
 
             Lampa.SettingsApi.addParam({
