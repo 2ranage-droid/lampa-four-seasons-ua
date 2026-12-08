@@ -156,61 +156,64 @@
         return img;
     }
 
-    function replaceUndefinedWithIcon(menuItem) {
-        if (!menuItem || menuItem.getAttribute('data-ukr-icon-applied') === '1') return;
+    function replaceUndefinedWithIcon(rowEl) {
+        if (!rowEl || !CONFIG.menuIconUrl) return;
+        if (rowEl.querySelector('.ukr-seasons-menu-badge')) return;
 
-        var replaced = false;
+        var iconTarget = null;
 
-        function walk(node) {
+        function scrubAndFindTarget(node) {
             if (!node) return;
 
             if (node.nodeType === 3) {
                 if (node.nodeValue && node.nodeValue.indexOf('undefined') !== -1) {
+                    var parent = node.parentNode;
                     node.nodeValue = node.nodeValue.replace(/undefined/g, '').trim();
-                    if (!replaced && CONFIG.menuIconUrl && node.parentNode) {
-                        node.parentNode.insertBefore(createMenuBadgeImg(), node);
-                        replaced = true;
+                    if (!iconTarget && parent && parent !== rowEl) {
+                        iconTarget = parent;
                     }
                 }
                 return;
             }
 
             if (node.nodeType === 1) {
-                var rawText = (node.textContent || '').trim();
-                if (rawText === 'undefined') {
-                    node.innerHTML = '';
-                    if (!replaced && CONFIG.menuIconUrl) {
-                        node.appendChild(createMenuBadgeImg());
-                        replaced = true;
+                var raw = (node.textContent || '').trim();
+                if (raw === 'undefined') {
+                    node.textContent = '';
+                    if (!iconTarget) {
+                        iconTarget = node;
                     }
                     return;
                 }
                 for (var i = 0; i < node.childNodes.length; i++) {
-                    walk(node.childNodes[i]);
+                    scrubAndFindTarget(node.childNodes[i]);
                 }
             }
         }
 
-        walk(menuItem);
+        scrubAndFindTarget(rowEl);
 
-        if (!replaced && CONFIG.menuIconUrl && !menuItem.querySelector('.ukr-seasons-menu-badge')) {
-            menuItem.insertBefore(createMenuBadgeImg(), menuItem.firstChild);
-            replaced = true;
-        }
-
-        if (replaced) {
-            menuItem.setAttribute('data-ukr-icon-applied', '1');
+        var badge = createMenuBadgeImg();
+        if (iconTarget) {
+            iconTarget.innerHTML = '';
+            iconTarget.appendChild(badge);
+        } else {
+            rowEl.insertBefore(badge, rowEl.firstChild);
         }
     }
 
     function fixMenuUndefinedIcon() {
         try {
-            var candidates = document.querySelectorAll('.menu__item, .navigation-bar__item, [class*="menu"] li, [class*="menu"] a, [class*="menu"] div');
-            for (var i = 0; i < candidates.length; i++) {
-                var el = candidates[i];
-                var txt = (el.textContent || '').replace(/undefined/g, '').trim();
-                if (txt.indexOf('Чотири сезони України') !== -1) {
-                    replaceUndefinedWithIcon(el);
+            if (!document.body) return;
+            var all = document.body.querySelectorAll('div, li, a, span');
+            for (var i = 0; i < all.length; i++) {
+                var el = all[i];
+                var txt = (el.textContent || '').trim();
+                if (txt.indexOf('Чотири сезони України') !== -1 && txt.length < 140) {
+                    var row = (el.parentElement && el.parentElement.textContent && el.parentElement.textContent.length < 180)
+                        ? el.parentElement
+                        : el;
+                    replaceUndefinedWithIcon(row);
                 }
             }
         } catch (e) {}
