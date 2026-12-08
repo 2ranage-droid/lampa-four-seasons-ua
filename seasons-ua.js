@@ -25,6 +25,9 @@
         particleCount: 50,
         // Тривалість одного повного оберту рухомого елемента (секунди)
         spinDurationSec: 36,
+        // Іконка пункту меню замість undefined
+        menuIconUrl: BASE_URL + 'icon-4ua.png',
+        menuIconSizePx: 28,
         seasons: {
             winter: {
                 bgUrl: BASE_URL + 'bg-winter.webp',
@@ -67,7 +70,8 @@
         bgEl: null,
         spinWrap: null,
         spinImg: null,
-        settingsRegistered: false
+        settingsRegistered: false,
+        menuObserver: null
     };
 
     function storageGet(key, fallback) {
@@ -131,6 +135,100 @@
         if (mode === 'off') return null;
         if (CONFIG.seasons[mode]) return mode;
         return detectSeasonByDate(new Date());
+    }
+
+    function createMenuBadgeImg() {
+        var img = document.createElement('img');
+        var sz = CONFIG.menuIconSizePx || 28;
+        img.className = 'ukr-seasons-menu-badge';
+        img.src = CONFIG.menuIconUrl;
+        img.alt = '';
+        img.width = sz;
+        img.height = sz;
+        img.style.width = sz + 'px';
+        img.style.height = sz + 'px';
+        img.style.objectFit = 'contain';
+        img.style.borderRadius = '6px';
+        img.style.marginRight = '10px';
+        img.style.flexShrink = '0';
+        img.style.verticalAlign = 'middle';
+        img.style.display = 'inline-block';
+        return img;
+    }
+
+    function replaceUndefinedWithIcon(menuItem) {
+        if (!menuItem || menuItem.getAttribute('data-ukr-icon-applied') === '1') return;
+
+        var replaced = false;
+
+        function walk(node) {
+            if (!node) return;
+
+            if (node.nodeType === 3) {
+                if (node.nodeValue && node.nodeValue.indexOf('undefined') !== -1) {
+                    node.nodeValue = node.nodeValue.replace(/undefined/g, '').trim();
+                    if (!replaced && CONFIG.menuIconUrl && node.parentNode) {
+                        node.parentNode.insertBefore(createMenuBadgeImg(), node);
+                        replaced = true;
+                    }
+                }
+                return;
+            }
+
+            if (node.nodeType === 1) {
+                var rawText = (node.textContent || '').trim();
+                if (rawText === 'undefined') {
+                    node.innerHTML = '';
+                    if (!replaced && CONFIG.menuIconUrl) {
+                        node.appendChild(createMenuBadgeImg());
+                        replaced = true;
+                    }
+                    return;
+                }
+                for (var i = 0; i < node.childNodes.length; i++) {
+                    walk(node.childNodes[i]);
+                }
+            }
+        }
+
+        walk(menuItem);
+
+        if (!replaced && CONFIG.menuIconUrl && !menuItem.querySelector('.ukr-seasons-menu-badge')) {
+            menuItem.insertBefore(createMenuBadgeImg(), menuItem.firstChild);
+            replaced = true;
+        }
+
+        if (replaced) {
+            menuItem.setAttribute('data-ukr-icon-applied', '1');
+        }
+    }
+
+    function fixMenuUndefinedIcon() {
+        try {
+            var candidates = document.querySelectorAll('.menu__item, .navigation-bar__item, [class*="menu"] li, [class*="menu"] a, [class*="menu"] div');
+            for (var i = 0; i < candidates.length; i++) {
+                var el = candidates[i];
+                var txt = (el.textContent || '').replace(/undefined/g, '').trim();
+                if (txt.indexOf('Чотири сезони України') !== -1) {
+                    replaceUndefinedWithIcon(el);
+                }
+            }
+        } catch (e) {}
+    }
+
+    function watchMenuForUndefined() {
+        fixMenuUndefinedIcon();
+        if (STATE.menuObserver || typeof MutationObserver === 'undefined' || !document.body) return;
+
+        try {
+            STATE.menuObserver = new MutationObserver(function () {
+                fixMenuUndefinedIcon();
+            });
+            STATE.menuObserver.observe(document.body, {
+                childList: true,
+                subtree: true
+            });
+        } catch (e) {}
     }
 
     function injectStyles() {
@@ -726,6 +824,7 @@
         if (!document.body) return;
         injectStyles();
         registerLampaSettings();
+        watchMenuForUndefined();
         bindPlayerAndLifecycleEvents();
         applySeasonState();
     }
