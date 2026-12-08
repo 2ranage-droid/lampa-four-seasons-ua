@@ -13,6 +13,16 @@
     var BASE_URL = 'https://cdn.jsdelivr.net/gh/2ranage-droid/lampa-four-seasons-ua@main/';
     var RAW_ICON_URL = 'https://raw.githubusercontent.com/2ranage-droid/lampa-four-seasons-ua/main/icon-4ua.png';
 
+    // Тестова вбудована іконка (4 квадрати по сезонах), щоб миттєво побачити, чи рендериться DOM-елемент
+    var INLINE_TEST_ICON = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">' +
+        '<rect x="2" y="2" width="11" height="11" rx="2" fill="#f5b01a"/>' +
+        '<rect x="15" y="2" width="11" height="11" rx="2" fill="#f8bbd0"/>' +
+        '<rect x="2" y="15" width="11" height="11" rx="2" fill="#d62444"/>' +
+        '<rect x="15" y="15" width="11" height="11" rx="2" fill="#64b5f6"/>' +
+        '</svg>'
+    );
+
     var CONFIG = {
         // 'auto' | 'winter' | 'spring' | 'summer' | 'autumn' | 'off'
         mode: 'auto',
@@ -26,8 +36,9 @@
         particleCount: 50,
         // Тривалість одного повного оберту рухомого елемента (секунди)
         spinDurationSec: 36,
-        // Іконка пункту меню (прямий raw для швидкого оновлення без кешу jsDelivr)
-        menuIconUrl: RAW_ICON_URL,
+        // Спочатку тестуємо вбудований SVG; коли перевіримо, можна повернути RAW_ICON_URL
+        menuIconUrl: INLINE_TEST_ICON,
+        fallbackMenuIconUrl: RAW_ICON_URL,
         menuIconSizePx: 28,
         seasons: {
             winter: {
@@ -142,13 +153,18 @@
     function createMenuBadgeEl() {
         var img = document.createElement('img');
         img.className = 'ukr-seasons-menu-badge';
-        img.src = CONFIG.menuIconUrl;
+        img.src = CONFIG.menuIconUrl || CONFIG.fallbackMenuIconUrl;
         img.alt = '';
         img.style.width = (CONFIG.menuIconSizePx || 28) + 'px';
         img.style.height = (CONFIG.menuIconSizePx || 28) + 'px';
         img.style.marginRight = '10px';
         img.style.objectFit = 'contain';
         img.style.flexShrink = '0';
+        img.onerror = function () {
+            if (CONFIG.fallbackMenuIconUrl && img.src !== CONFIG.fallbackMenuIconUrl) {
+                img.src = CONFIG.fallbackMenuIconUrl;
+            }
+        };
         return img;
     }
 
@@ -209,12 +225,12 @@
             for (var i = 0; i < all.length; i++) {
                 var el = all[i];
                 var txt = (el.textContent || '').trim();
-                if (txt.indexOf('Чотири сезони України') !== -1 && txt.length < 220) {
+                if (txt.indexOf('Чотири сезони України') !== -1 && txt.length < 600) {
                     var container = el;
-                    for (var up = 0; up < 7; up++) {
+                    for (var up = 0; up < 9; up++) {
                         if (!container.parentElement || container.parentElement === document.body) break;
                         var pTxt = (container.parentElement.textContent || '').trim();
-                        if (pTxt.length > 420) break;
+                        if (pTxt.length > 900) break;
                         container = container.parentElement;
                     }
 
@@ -250,7 +266,7 @@
         if (!STATE.menuPollTimer) {
             STATE.menuPollTimer = setInterval(function () {
                 fixMenuUndefinedIcon();
-            }, 800);
+            }, 600);
         }
 
         document.addEventListener('keydown', function () {
