@@ -12,20 +12,225 @@
 
     var BASE_URL = 'https://cdn.jsdelivr.net/gh/2ranage-droid/lampa-four-seasons-ua@main/';
 
+    var I18N = {
+        en: {
+            pluginTitle: 'Four Seasons of Ukraine',
+            modeTitle: 'Season / mode',
+            modeDesc: 'Auto by month or forced season selection',
+            modeAuto: 'Auto (by calendar)',
+            spring: 'Spring',
+            summer: 'Summer',
+            autumn: 'Autumn',
+            winter: 'Winter',
+            modeOff: 'Disable theme',
+            motionTitle: 'Motion (rotation and particles)',
+            motionDesc: 'Pauses animation without hiding the background',
+            motionOn: 'Moving',
+            motionOff: 'Paused',
+            hideTitle: 'Hide during playback',
+            hideDesc: 'Hides background, particles and stops motion in player',
+            yes: 'Yes',
+            no: 'No'
+        },
+        uk: {
+            pluginTitle: 'Чотири сезони України — лампова тема',
+            modeTitle: 'Сезон / режим',
+            modeDesc: 'Автовизначення за місяцем або примусовий вибір сезону',
+            modeAuto: 'Авто (за календарем)',
+            spring: 'Весна',
+            summer: 'Літо',
+            autumn: 'Осінь',
+            winter: 'Зима',
+            modeOff: 'Вимкнути тему',
+            motionTitle: 'Рухомість (обертання і частинки)',
+            motionDesc: 'Ставить на паузу анімацію без приховування фону',
+            motionOn: 'Рухається',
+            motionOff: 'Зупинити (пауза)',
+            hideTitle: 'Ховати під час плеєра',
+            hideDesc: 'Приховує фон, частинки та зупиняє рух під час перегляду',
+            yes: 'Так',
+            no: 'Ні'
+        },
+        pl: {
+            pluginTitle: 'Cztery pory roku Ukrainy',
+            modeTitle: 'Pora roku / tryb',
+            modeDesc: 'Automatycznie według miesiąca lub ręczny wybór pory roku',
+            modeAuto: 'Auto (według kalendarza)',
+            spring: 'Wiosna',
+            summer: 'Lato',
+            autumn: 'Jesień',
+            winter: 'Zima',
+            modeOff: 'Wyłącz motyw',
+            motionTitle: 'Ruch (obrót i cząsteczki)',
+            motionDesc: 'Wstrzymuje animację bez ukrywania tła',
+            motionOn: 'W ruchu',
+            motionOff: 'Wstrzymane',
+            hideTitle: 'Ukrywaj podczas odtwarzania',
+            hideDesc: 'Ukrywa tło, cząsteczki i zatrzymuje ruch w odtwarzaczu',
+            yes: 'Tak',
+            no: 'Nie'
+        },
+        bg: {
+            pluginTitle: 'Четирите сезона на Украйна',
+            modeTitle: 'Сезон / режим',
+            modeDesc: 'Автоматично по месец или ръчен избор на сезон',
+            modeAuto: 'Автоматично (по календар)',
+            spring: 'Пролет',
+            summer: 'Лято',
+            autumn: 'Есен',
+            winter: 'Зима',
+            modeOff: 'Изключване на темата',
+            motionTitle: 'Движение (въртене и частици)',
+            motionDesc: 'Паузира анимацията без да скрива фона',
+            motionOn: 'Движи се',
+            motionOff: 'Пауза',
+            hideTitle: 'Скриване при плеър',
+            hideDesc: 'Скрива фона, частиците и спира движението по време на възпроизвеждане',
+            yes: 'Да',
+            no: 'Не'
+        },
+        cs: {
+            pluginTitle: 'Čtyři roční období Ukrajiny',
+            modeTitle: 'Roční období / režim',
+            modeDesc: 'Automaticky podle měsíce nebo ruční volba období',
+            modeAuto: 'Automaticky (podle kalendáře)',
+            spring: 'Jaro',
+            summer: 'Léto',
+            autumn: 'Podzim',
+            winter: 'Zima',
+            modeOff: 'Vypnout téma',
+            motionTitle: 'Pohyb (otáčení a částice)',
+            motionDesc: 'Pozastaví animaci bez skrytí pozadí',
+            motionOn: 'V pohybu',
+            motionOff: 'Pozastaveno',
+            hideTitle: 'Skrýt při přehrávání',
+            hideDesc: 'Skryje pozadí, částice a zastaví pohyb v přehrávači',
+            yes: 'Ano',
+            no: 'Ne'
+        },
+        de: {
+            pluginTitle: 'Vier Jahreszeiten der Ukraine',
+            modeTitle: 'Jahreszeit / Modus',
+            modeDesc: 'Automatisch nach Monat oder manuelle Jahreszeitenwahl',
+            modeAuto: 'Auto (nach Kalender)',
+            spring: 'Frühling',
+            summer: 'Sommer',
+            autumn: 'Herbst',
+            winter: 'Winter',
+            modeOff: 'Theme deaktivieren',
+            motionTitle: 'Bewegung (Drehung und Partikel)',
+            motionDesc: 'Pausiert die Animation, ohne den Hintergrund auszublenden',
+            motionOn: 'Aktiv',
+            motionOff: 'Pausiert',
+            hideTitle: 'Während der Wiedergabe ausblenden',
+            hideDesc: 'Blendet Hintergrund und Partikel aus und stoppt Bewegung im Player',
+            yes: 'Ja',
+            no: 'Nein'
+        },
+        es: {
+            pluginTitle: 'Cuatro estaciones de Ucrania',
+            modeTitle: 'Estación / modo',
+            modeDesc: 'Automático por mes o selección manual de estación',
+            modeAuto: 'Auto (según calendario)',
+            spring: 'Primavera',
+            summer: 'Verano',
+            autumn: 'Otoño',
+            winter: 'Invierno',
+            modeOff: 'Desactivar tema',
+            motionTitle: 'Movimiento (rotación y partículas)',
+            motionDesc: 'Pausa la animación sin ocultar el fondo',
+            motionOn: 'En movimiento',
+            motionOff: 'En pausa',
+            hideTitle: 'Ocultar durante la reproducción',
+            hideDesc: 'Oculta el fondo, las partículas y detiene el movimiento en el reproductor',
+            yes: 'Sí',
+            no: 'No'
+        },
+        fr: {
+            pluginTitle: 'Quatre saisons d’Ukraine',
+            modeTitle: 'Saison / mode',
+            modeDesc: 'Automatique selon le mois ou choix manuel de la saison',
+            modeAuto: 'Auto (selon le calendrier)',
+            spring: 'Printemps',
+            summer: 'Été',
+            autumn: 'Automne',
+            winter: 'Hiver',
+            modeOff: 'Désactiver le thème',
+            motionTitle: 'Mouvement (rotation et particules)',
+            motionDesc: 'Met l’animation en pause sans masquer l’arrière-plan',
+            motionOn: 'Animé',
+            motionOff: 'En pause',
+            hideTitle: 'Masquer pendant la lecture',
+            hideDesc: 'Masque l’arrière-plan, les particules et arrête le mouvement dans le lecteur',
+            yes: 'Oui',
+            no: 'Non'
+        },
+        it: {
+            pluginTitle: 'Quattro stagioni dell’Ucraina',
+            modeTitle: 'Stagione / modalità',
+            modeDesc: 'Automatica per mese o scelta manuale della stagione',
+            modeAuto: 'Auto (secondo calendario)',
+            spring: 'Primavera',
+            summer: 'Estate',
+            autumn: 'Autunno',
+            winter: 'Inverno',
+            modeOff: 'Disattiva tema',
+            motionTitle: 'Movimento (rotazione e particelle)',
+            motionDesc: 'Mette in pausa l’animazione senza nascondere lo sfondo',
+            motionOn: 'In movimento',
+            motionOff: 'In pausa',
+            hideTitle: 'Nascondi durante la riproduzione',
+            hideDesc: 'Nasconde sfondo, particelle e ferma il movimento nel lettore',
+            yes: 'Sì',
+            no: 'No'
+        },
+        pt: {
+            pluginTitle: 'Quatro Estações da Ucrânia',
+            modeTitle: 'Estação / modo',
+            modeDesc: 'Automático por mês ou seleção manual da estação',
+            modeAuto: 'Auto (pelo calendário)',
+            spring: 'Primavera',
+            summer: 'Verão',
+            autumn: 'Outono',
+            winter: 'Inverno',
+            modeOff: 'Desativar tema',
+            motionTitle: 'Movimento (rotação e partículas)',
+            motionDesc: 'Pausa a animação sem ocultar o fundo',
+            motionOn: 'Em movimento',
+            motionOff: 'Em pausa',
+            hideTitle: 'Ocultar durante a reprodução',
+            hideDesc: 'Oculta fundo, partículas e interrompe o movimento no reprodutor',
+            yes: 'Sim',
+            no: 'Não'
+        },
+        zh: {
+            pluginTitle: '乌克兰四季',
+            modeTitle: '季节 / 模式',
+            modeDesc: '按月份自动识别或手动选择季节',
+            modeAuto: '自动（按日历）',
+            spring: '春',
+            summer: '夏',
+            autumn: '秋',
+            winter: '冬',
+            modeOff: '关闭主题',
+            motionTitle: '动态效果（旋转与粒子）',
+            motionDesc: '在不隐藏背景的情况下暂停动画',
+            motionOn: '运行中',
+            motionOff: '已暂停',
+            hideTitle: '播放时隐藏',
+            hideDesc: '播放时隐藏背景与粒子并停止动画',
+            yes: '是',
+            no: '否'
+        }
+    };
+
     var CONFIG = {
-        // 'auto' | 'winter' | 'spring' | 'summer' | 'autumn' | 'off'
         mode: 'auto',
-        // true = рухомі елементи й частинки працюють, false = зупинені
         motionEnabled: true,
-        // Ховати фон, частинки та обертовий елемент під час роботи плеєра
         hideOnPlayer: true,
-        // Загальна прозорість фону (може перевизначатися в конкретному сезоні)
         bgOpacity: 0.38,
-        // Кількість частинок на екрані
         particleCount: 50,
-        // Тривалість одного повного оберту рухомого елемента (секунди)
         spinDurationSec: 36,
-        // Іконка пункту меню замість undefined
         menuIconUrl: BASE_URL + 'icon-4ua.png',
         menuIconSizePx: 28,
         seasons: {
@@ -71,7 +276,8 @@
         spinWrap: null,
         spinImg: null,
         settingsRegistered: false,
-        menuObserver: null
+        menuObserver: null,
+        activeLang: 'en'
     };
 
     function storageGet(key, fallback) {
@@ -90,6 +296,32 @@
                 Lampa.Storage.set(key, val);
             }
         } catch (e) {}
+    }
+
+    function detectLampaLang() {
+        var raw = '';
+        try {
+            raw = storageGet('language', '');
+            if (!raw && window.Lampa && Lampa.Lang && typeof Lampa.Lang.selected === 'function') {
+                var sel = Lampa.Lang.selected();
+                if (typeof sel === 'string') raw = sel;
+                else if (sel && sel.code) raw = sel.code;
+            }
+            if (!raw && window.Lampa && Lampa.Lang && Lampa.Lang.code) {
+                raw = Lampa.Lang.code;
+            }
+        } catch (e) {}
+
+        var norm = String(raw || '').toLowerCase().replace('_', '-');
+        if (norm.indexOf('zh') === 0) return 'zh';
+        var base = norm.split('-')[0];
+        return I18N[base] ? base : 'en';
+    }
+
+    function t(key) {
+        var lang = STATE.activeLang || detectLampaLang();
+        if (I18N[lang] && I18N[lang][key] !== undefined) return I18N[lang][key];
+        return I18N.en[key] !== undefined ? I18N.en[key] : key;
     }
 
     function getMode() {
@@ -156,6 +388,19 @@
         return img;
     }
 
+    function isKnownTitle(txt) {
+        if (!txt) return false;
+        var currentTitle = t('pluginTitle');
+        if (currentTitle && txt.indexOf(currentTitle) !== -1) return true;
+        for (var code in I18N) {
+            if (Object.prototype.hasOwnProperty.call(I18N, code)) {
+                var title = I18N[code].pluginTitle;
+                if (title && txt.indexOf(title) !== -1) return true;
+            }
+        }
+        return false;
+    }
+
     function replaceUndefinedWithIcon(rowEl) {
         if (!rowEl || !CONFIG.menuIconUrl) return;
         if (rowEl.querySelector('.ukr-seasons-menu-badge')) return;
@@ -209,7 +454,7 @@
             for (var i = 0; i < all.length; i++) {
                 var el = all[i];
                 var txt = (el.textContent || '').trim();
-                if (txt.indexOf('Чотири сезони України') !== -1 && txt.length < 140) {
+                if (isKnownTitle(txt) && txt.length < 140) {
                     var row = (el.parentElement && el.parentElement.textContent && el.parentElement.textContent.length < 180)
                         ? el.parentElement
                         : el;
@@ -711,6 +956,7 @@
     }
 
     function registerLampaSettings() {
+        STATE.activeLang = detectLampaLang();
         if (STATE.settingsRegistered) return;
         if (!window.Lampa || !Lampa.SettingsApi || typeof Lampa.SettingsApi.addComponent !== 'function') return;
 
@@ -719,7 +965,7 @@
         try {
             Lampa.SettingsApi.addComponent({
                 component: 'ukr_four_seasons_ua',
-                name: 'Чотири сезони України — лампова тема'
+                name: t('pluginTitle')
             });
 
             Lampa.SettingsApi.addParam({
@@ -728,18 +974,18 @@
                     name: STORAGE_KEYS.mode,
                     type: 'select',
                     values: {
-                        auto: 'Авто (за календарем)',
-                        spring: 'Весна',
-                        summer: 'Літо',
-                        autumn: 'Осінь',
-                        winter: 'Зима',
-                        off: 'Вимкнути тему'
+                        auto: t('modeAuto'),
+                        spring: t('spring'),
+                        summer: t('summer'),
+                        autumn: t('autumn'),
+                        winter: t('winter'),
+                        off: t('modeOff')
                     },
                     default: getMode()
                 },
                 field: {
-                    name: 'Сезон / режим',
-                    description: 'Автовизначення за місяцем або примусовий вибір сезону'
+                    name: t('modeTitle'),
+                    description: t('modeDesc')
                 },
                 onChange: function (value) {
                     setSeasonMode(value);
@@ -752,14 +998,14 @@
                     name: STORAGE_KEYS.motion,
                     type: 'select',
                     values: {
-                        on: 'Рухається',
-                        off: 'Зупинити (пауза)'
+                        on: t('motionOn'),
+                        off: t('motionOff')
                     },
                     default: isMotionEnabled() ? 'on' : 'off'
                 },
                 field: {
-                    name: 'Рухомість (обертання і частинки)',
-                    description: 'Ставить на паузу анімацію без приховування фону'
+                    name: t('motionTitle'),
+                    description: t('motionDesc')
                 },
                 onChange: function (value) {
                     setMotionEnabled(value === 'on');
@@ -772,14 +1018,14 @@
                     name: STORAGE_KEYS.hideOnPlayer,
                     type: 'select',
                     values: {
-                        true: 'Так',
-                        false: 'Ні'
+                        true: t('yes'),
+                        false: t('no')
                     },
                     default: shouldHideOnPlayer() ? 'true' : 'false'
                 },
                 field: {
-                    name: 'Ховати під час плеєра',
-                    description: 'Приховує фон, частинки та зупиняє рух під час перегляду'
+                    name: t('hideTitle'),
+                    description: t('hideDesc')
                 },
                 onChange: function (value) {
                     var boolVal = value === true || value === 'true';
@@ -791,6 +1037,20 @@
         } catch (e) {}
     }
 
+    function checkLanguageChange() {
+        var nextLang = detectLampaLang();
+        if (nextLang !== STATE.activeLang) {
+            STATE.activeLang = nextLang;
+            if (STATE.settingsRegistered && window.Lampa && Lampa.SettingsApi && typeof Lampa.SettingsApi.removeComponent === 'function') {
+                try {
+                    Lampa.SettingsApi.removeComponent('ukr_four_seasons_ua');
+                    STATE.settingsRegistered = false;
+                    registerLampaSettings();
+                } catch (e) {}
+            }
+        }
+    }
+
     function bindPlayerAndLifecycleEvents() {
         window.addEventListener('resize', resizeCanvas);
 
@@ -799,11 +1059,13 @@
                 stopLoop();
                 if (STATE.spinWrap) STATE.spinWrap.classList.add('is-paused');
             } else {
+                checkLanguageChange();
                 applySeasonState();
             }
         });
 
         window.addEventListener('focus', function () {
+            checkLanguageChange();
             if (STATE.isPlayerActive) {
                 setPlayerActive(false);
             } else {
@@ -819,6 +1081,10 @@
                 } else if (e.type === 'destroy' || e.type === 'close' || e.type === 'back' || e.type === 'stop') {
                     setPlayerActive(false);
                 }
+            });
+
+            Lampa.Listener.follow('activity', function () {
+                checkLanguageChange();
             });
         }
     }
